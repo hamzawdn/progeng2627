@@ -26,27 +26,38 @@ int twod_to_oned(int row, int col, int rowlen){
 
 // function mfind
 // returns index of first occurence of integer n in vector v, -1 if not present
-int mfind(int n, const std::vector<int>& v){
+int mfind(int n, const std::vector<int>& v) {
+    // For each number in the vector
     for (int i = 0; i < v.size(); i++) {
+        // If this number is equal to the search target n, return the current index
         if (v[i] == n) {
             return i;
         }
     }
+    // This line is only reached if the search target was not in the vector, so return -1 as required
     return -1;
 }
 
 // function check_sequence
 // returns true if v contains all the numbers from 1 to v.size() and false otherwise
 bool check_sequence(const std::vector<int>& v){
+    // Create a vector to store the numbers 1 to n that need to be present
     std::vector<int> one_to_n;
     for (int i = 1; i < v.size() + 1; i++) {
+        // Add the iterator to the vector, so it adds 1, 2, 3, 4, 5... to n
         one_to_n.push_back(i);
     }
+    // For every number in the one_to_n vector
+    // Which is the same as as saying for every number that needs to be present...
     for (int i = 0; i < v.size(); i++) {
+        // ...Check if that number exists in the given vector
         if (mfind(one_to_n[i], v) == -1) {
+            // If not, return false, because a single missing number is enough to nullify the check
             return false;
         }
     }
+    // This line can only be reached if all numbers in the one_to_n vector were in vector v
+    // So the check has passed, return true
     return true;
 }
 
@@ -61,9 +72,13 @@ bool check_sequence(const std::vector<int>& v){
 // r: 3; in: 1 2 3 4 4 1 2 76 4 4 4 1 9 4 1 -7 | out: 9 4 1 -7
 // note that this function must (meaningfully) use function twod_to_oned
 void get_row(int r, const std::vector<int>& in, std::vector<int>& out){
+    // Calculate the row length, knowing that the vector represents a square matrix, its size can be square rooted
     int rowlen = std::sqrt(in.size());
+    // Get the starting index of the row, as a 1D index
     int start_idx = twod_to_oned(r, 0, rowlen);
+    // Iterate through the entire row, beginning with the above starting index, extending for one row length
     for (int i = start_idx; i < start_idx + rowlen; i++) {
+        // Add the value of the current item to the output vector
         out.push_back(in[i]);
     }
 }
@@ -74,9 +89,15 @@ void get_row(int r, const std::vector<int>& in, std::vector<int>& out){
 // c: 0; in: 1 2 3 4 4 1 2 76 4 4 4 1 9 4 1 -7 | out: 1 4 4 9
 // note that this function must (meaningfully) use function twod_to_oned
 void get_col(int c, const std::vector<int>& in, std::vector<int>& out){
+    // Calculate the row length, knowing that the vector represents a square matrix, its size can be square rooted
     int rowlen = std::sqrt(in.size());
+    // Get the starting index of the column, as a 1D index
     int start_idx = twod_to_oned(0, c, rowlen);
+    // Iterate through the entire column, beginning with the above starting index
+    // Each iteration, a whole row needs to be jumped over, hence i += rowlen
+    // All rows in the vector need to be covered over since any column extends to all rows, hence i < in.isze()
     for (int i = start_idx; i < in.size(); i += rowlen) {
+        // Add the value of the current item to the output vector
         out.push_back(in[i]);
     }
 }
@@ -98,13 +119,30 @@ void get_col(int c, const std::vector<int>& in, std::vector<int>& out){
 // subs: 3; in: 1 2 3 4 4 1 2 76 4 4 4 1 9 4 1 -7 | out: 4 1 1 -7
 // note that this function must (meaningfully) use function twod_to_oned
 void get_subsq(int subs, const std::vector<int>& in, std::vector<int>& out){
+    // Calculate the row length, knowing that the vector represents a square matrix, its size can be square rooted
+    // Since the sudoku is a square, this is also the column length
     int rowlen = std::sqrt(in.size());
+    // The length of a subdivision is the square root of the row length
+    // This value (sublen) is the same as the number of subdivisions along a row, or along a column 
     int sublen = std::sqrt(rowlen);
-    twod_to_oned(0, 0, sublen);
-    int start_col = (sublen) * (subs / sublen);
-    int start_row = (sublen) * (subs % sublen);
-    for (int i = start_col; i < start_col + sublen; i++) {
-        for (int j = start_row; j < start_row + sublen; j++) {
+
+    // The subsquare number (subs) can be used to calculate the 'coordinates' of a subsquare
+    // The subsquares are numbered, so that (subs) is an index, identifying any unique subsquare
+    // A row contains (sublen) subsquares, so the value of (subs) for any subsquare can tell us how many rows down that subsquare is
+    // That makes it possible to get a row index, which is the number of complete rows above the subsquare in question times the number of rows in a subsquare
+    // Which is calculated by (sublen) * (subs / sublen), since (sublen) is the number of rows a subsquare takes up, and the integer division (subs / sublen) gives the number of complete rows above a subsquare
+    // To get a starting column, taking the modulo, so (subs % sublen), tells us how far down the row this subsquare is
+    // So the starting column is the number of columns a subsquare takes up times the number of columns leading up to the subsquare
+    // Which is (sublen) * (subs % sublen)
+    int start_row = (sublen) * (subs / sublen);
+    int start_col = (sublen) * (subs % sublen);
+    // Iterate within the subsquare, from the starting row to the end of the subsquare
+    for (int i = start_row; i < start_row + sublen; i++) {
+        // Iterate within the subsqure, from the starting column to the end of the subsquare
+        for (int j = start_col; j < start_col + sublen; j++) {
+            // Add the value of the grid at this point to the out vector
+            // This will iterate through all the columns in a row before moving to the next row
+            // Giving the desired output order
             out.push_back(in[twod_to_oned(i, j, rowlen)]);
         }
     }
